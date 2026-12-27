@@ -108,6 +108,35 @@ Make sure this file is not committed to version control. Next.js automatically l
 
 ---
 
+# API reference
+
+Browse the [OpenAPI specification](docs/openapi.yaml) in Swagger UI with Docker.
+From the repository root, run the following command and open
+[http://localhost:8080](http://localhost:8080). You can read the examples without
+starting Next.js or configuring Firebase and MongoDB. Press Ctrl+C to stop the viewer.
+
+```sh
+docker run --rm -p 127.0.0.1:8080:8080 \
+  -v "$PWD/docs:/docs:ro" \
+  -e SWAGGER_JSON=/docs/openapi.yaml \
+  -e SUPPORTED_SUBMIT_METHODS='[]' \
+  swaggerapi/swagger-ui
+```
+
+The viewer is read-only. For local requests, start the configured app with
+`npm run dev` and send `Authorization: Bearer <Firebase ID token>` to the app on port 3000.
+
+| Method and path | Example usage |
+| --- | --- |
+| `POST /api/auth` | Verify an ID token after Firebase sign-in. No request body is needed. |
+| `POST /api/tasks` | Send `{"title":"Buy milk"}` as JSON. The saved document includes `_id`. |
+| `GET /api/tasks` | List your tasks. Each item includes `id`, `title` and `completed`. |
+
+Firebase handles sign-in in the client. The current route handlers do not expose
+`POST /api/auth/login` or `PATCH /api/tasks/{id}`.
+
+---
+
 # 📁 Project Scripts
 
 | Command         | Purpose                  |

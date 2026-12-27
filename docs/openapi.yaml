@@ -1,0 +1,157 @@
+openapi: 3.0.3
+info:
+  title: Todo List API
+  version: 1.0.0
+  description: >
+    Local Next.js route handlers. Sign in with Firebase in the app first.
+    Each request uses a Firebase ID token in the Authorization header.
+servers:
+  - url: http://localhost:3000/api
+security:
+  - firebaseIdToken: []
+paths:
+  /auth:
+    post:
+      operationId: verifyUser
+      summary: Verify the current user's Firebase ID token
+      description: Returns the user ID and, when available, the email address.
+      responses:
+        '200':
+          description: Token verified
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, user]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  user:
+                    type: object
+                    required: [uid]
+                    properties:
+                      uid:
+                        type: string
+                      email:
+                        type: string
+                        format: email
+              example:
+                success: true
+                user:
+                  uid: example-user
+                  email: user@example.com
+        '400':
+          description: Missing bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Token missing
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /tasks:
+    get:
+      operationId: listTasks
+      summary: List the signed-in user's tasks
+      responses:
+        '200':
+          description: Task summaries, or an empty array if there are no tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, title, completed]
+                  properties:
+                    id:
+                      type: string
+                    title:
+                      type: string
+                    completed:
+                      type: boolean
+              example:
+                - id: '67890abcdef123456789abcd'
+                  title: Buy milk
+                  completed: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createTask
+      summary: Create a task for the signed-in user
+      description: The server sets the owner from the token and marks the new task incomplete.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+            example:
+              title: Buy milk
+      responses:
+        '200':
+          description: Saved MongoDB document. The identifier here is _id, whereas GET returns id.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [_id, title, completed, userId, createdAt, updatedAt]
+                properties:
+                  _id:
+                    type: string
+                  title:
+                    type: string
+                  completed:
+                    type: boolean
+                  userId:
+                    type: string
+                  createdAt:
+                    type: string
+                    format: date-time
+                  updatedAt:
+                    type: string
+                    format: date-time
+                  __v:
+                    type: integer
+              example:
+                _id: '67890abcdef123456789abcd'
+                title: Buy milk
+                completed: false
+                userId: example-user
+                createdAt: '2026-01-01T12:00:00.000Z'
+                updatedAt: '2026-01-01T12:00:00.000Z'
+                __v: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  securitySchemes:
+    firebaseIdToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Firebase ID token issued after sign-in
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+  responses:
+    Unauthorized:
+      description: >
+        Token verification failed. The task handlers currently also return this
+        response for database errors, and for parsing or validation errors during creation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Unauthorized
